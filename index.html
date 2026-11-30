@@ -2013,9 +2013,15 @@ function decAggregate3(hexStr) {
     const allY = r.bins.reduce((a, b) => a + b.y + b.x * b.price, 0);
     const allX = r.bins.reduce((a, b) => a + b.x + b.y / b.price, 0);
     const pRight = fp(priceOfId(r.maxId + 1, r.step, r.meta.decX, r.meta.decY)), pLeft = fp(priceOfId(r.minId, r.step, r.meta.decX, r.meta.decY));
-    const tbox = (lab, a, s, u) => `<div class="pl-box"><small style="margin-bottom:2px">${lab}</small><b>${fa(a)}</b> ${s}<small>${u ? "≈ " + usd(a * u) : "—"}</small></div>`;
+    // valeur initiale = « valeur du dépôt en $ » des réglages, ramenée en unités du token Y
+    const uYv = /USD/i.test(r.meta.symY) ? 1 : r.usdY;
+    const initY = cfg.depositUsd > 0 && uYv ? cfg.depositUsd / uYv : null;
+    const dRight = initY === null ? null : allY - initY;
+    const exRight = dRight === null ? "—" : `<span style="color:${col(dRight)}">${sg(dRight, v => nf(v, 2))} ${sy}</span> vs dépôt initial`;
+    const exLeft = initY === null || !(allX > 0) ? "—" : `PRU ${fp(initY / allX)} ${sy}/${sx}`;
+    const tbox = (lab, a, s, extra) => `<div class="pl-box"><small style="margin-bottom:2px">${lab}</small><b>${fa(a)}</b> ${s}<small>${extra}</small></div>`;
     const theo = `<div class="pl-sub" style="margin:12px 0 6px">Solde théorique si le prix sort de la range</div>
-      <div class="pl-boxes">${tbox("À droite · prix > " + pRight + " (100 % " + sy + ")", allY, sy, r.usdY)}${tbox("À gauche · prix < " + pLeft + " (100 % " + sx + ")", allX, sx, r.usdX)}</div>`;
+      <div class="pl-boxes">${tbox("À droite · prix > " + pRight + " (100 % " + sy + ")", allY, sy, exRight)}${tbox("À gauche · prix < " + pLeft + " (100 % " + sx + ")", allX, sx, exLeft)}</div>`;
 
     let gains = "";
     let list = [], uY = null;
