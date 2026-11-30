@@ -2007,6 +2007,16 @@ function decAggregate3(hexStr) {
       ? `<br><b style="color:var(--green)">Gain +${usd(diff)}</b>`
       : `<br><b style="color:var(--red)">IL −${usd(-diff)}</b>`;
 
+    // Solde théorique si le prix sort de la range : toute la liquidité est convertie, bin par bin, à son propre prix.
+    //  - sortie à droite (prix > dernier bin) : tout en Y = Σ (Y du bin + X du bin × prix du bin)
+    //  - sortie à gauche (prix < premier bin) : tout en X = Σ (X du bin + Y du bin ÷ prix du bin)
+    const allY = r.bins.reduce((a, b) => a + b.y + b.x * b.price, 0);
+    const allX = r.bins.reduce((a, b) => a + b.x + b.y / b.price, 0);
+    const pRight = fp(priceOfId(r.maxId + 1, r.step, r.meta.decX, r.meta.decY)), pLeft = fp(priceOfId(r.minId, r.step, r.meta.decX, r.meta.decY));
+    const tbox = (lab, a, s, u) => `<div class="pl-box"><small style="margin-bottom:2px">${lab}</small><b>${fa(a)}</b> ${s}<small>${u ? "≈ " + usd(a * u) : "—"}</small></div>`;
+    const theo = `<div class="pl-sub" style="margin:12px 0 6px">Solde théorique si le prix sort de la range</div>
+      <div class="pl-boxes">${tbox("À droite · prix > " + pRight + " (100 % " + sy + ")", allY, sy, r.usdY)}${tbox("À gauche · prix < " + pLeft + " (100 % " + sx + ")", allX, sx, r.usdX)}</div>`;
+
     let gains = "";
     let list = [], uY = null;
     const dp = r.dep;
@@ -2033,7 +2043,7 @@ function decAggregate3(hexStr) {
     }
     return `
       <div class="pl-sec">${head("Ma liquidité", `<span style="color:var(--green)">●</span> ${sy} <span style="color:#8b5cf6">●</span> ${sx} · ligne = prix actuel`)}${chartBlock(r, list, uY)}</div>
-      <div class="pl-sec">${head("Solde actuel", `<span style="display:block;text-align:right">Balance : ${usd(r.value)}${net}</span>`)}<div class="pl-boxes">${box(r.amtX, sx, r.usdX)}${box(r.amtY, sy, r.usdY)}</div></div>
+      <div class="pl-sec">${head("Solde actuel", `<span style="display:block;text-align:right">Balance : ${usd(r.value)}${net}</span>`)}<div class="pl-boxes">${box(r.amtX, sx, r.usdX)}${box(r.amtY, sy, r.usdY)}</div>${theo}</div>
       ${gains ? `<div class="pl-sec">${gains}</div>` : ""}
 `;
   }
