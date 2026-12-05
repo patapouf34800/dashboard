@@ -624,6 +624,7 @@ const TOKENS = {
   PHAR:  "0x13A466998Ce03Db73aBc2d4DF3bBD845Ed1f28E7", // PHAR (Pharaoh V3)
   SAVAX: "0x2b2C81e08f1Af8835a78Bb2A90AE924ACE0eA4bE", // sAVAX (Benqi)
   USDT_AVAX: "0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7", // USDt natif Avalanche
+  USDC_AVAX: "0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E", // USDC natif Avalanche
 };
 // LINK : prix pris sur Ethereum (Uniswap, paire LINK/USDT en priorité)
 const LINK_CHAIN = "ethereum";
@@ -1337,6 +1338,9 @@ async function fetchSavaxOfficialRate() {
 // Prix AVAX en USDT : paire WAVAX/USDt sur Avalanche en priorité
 function getAvaxUsd(allPairs) {
   const list = pairsForToken(allPairs, TOKENS.WAVAX);
+  // Pool la plus liquide WAVAX/USDC natif en priorité (les pools USDt sont peu profondes / parfois figées)
+  const vsUsdc = list.find(p => quoteIs(p, TOKENS.USDC_AVAX) && p.priceNative);
+  if (vsUsdc) return { usd: parseFloat(vsUsdc.priceNative), src: "AVAX/USDC Avalanche" };
   const vsUsdt = list.find(p => quoteIs(p, TOKENS.USDT_AVAX) && p.priceNative);
   if (vsUsdt) return { usd: parseFloat(vsUsdt.priceNative), src: "AVAX/USDt Avalanche" };
   if (list.length && list[0].priceUsd) return { usd: parseFloat(list[0].priceUsd), src: "paire WAVAX la plus liquide" };
